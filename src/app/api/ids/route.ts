@@ -4,11 +4,15 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+export const runtime = "nodejs";
+
 const createIDSchema = z.object({
-  idType: z.string().min(1, "ID type is required"),
-  nameOnId: z.string().min(1, "Name on ID is required"),
-  locationFound: z.string().min(1, "Location is required"),
-  dateFound: z.string().min(1, "Date found is required"),
+  listingType: z.enum(["found", "lost"]).default("found"),
+  idType: z.string().trim().min(1, "ID type is required"),
+  nameOnId: z.string().trim().min(1, "Name on ID is required"),
+  county: z.string().trim().min(1, "County is required"),
+  city: z.string().trim().min(1, "City is required"),
+  dateFound: z.coerce.date(),
   description: z.string().optional(),
   imageUrl: z.string().optional(),
 });
@@ -19,9 +23,21 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("q");
     const idType = searchParams.get("idType");
-    const status = searchParams.get("status") || "active";
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "12");
+    const listingTypeParam = searchParams.get("listingType");
+    const listingType =
+      listingTypeParam === "found" || listingTypeParam === "lost"
+        ? listingTypeParam
+        : undefined;
+
+    const statusParam = searchParams.get("status");
+    const status =
+      statusParam === "claimed" || statusParam === "active" ? statusParam : "active";
+
+    const pageParam = parseInt(searchParams.get("page") || "1", 10);
+    const limitParam = parseInt(searchParams.get("limit") || "12", 10);
+    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+    const limit =
+      Number.isFinite(limitParam) && limitParam > 0 ? Math.min(limitParam, 50) : 12;
     const skip = (page - 1) * limit;
 
     const where: Record<string, unknown> = {
@@ -32,12 +48,18 @@ export async function GET(request: Request) {
       where.OR = [
         { nameOnId: { contains: query } },
         { locationFound: { contains: query } },
+        { county: { contains: query } },
+        { city: { contains: query } },
         { description: { contains: query } },
       ];
     }
 
     if (idType) {
       where.idType = idType;
+    }
+
+    if (listingType) {
+      where.listingType = listingType;
     }
 
     const [ids, total] = await Promise.all([
@@ -48,7 +70,6 @@ export async function GET(request: Request) {
             select: {
               id: true,
               name: true,
-              email: true,
             },
           },
         },
@@ -70,21 +91,18 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Error fetching IDs:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch IDs" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch IDs" }, { status: 500 });
   }
 }
 
-// POST - Create a new found ID (requires auth)
+// POST - Create a new ID listing (requires auth)
 export async function POST(request: Request) {
   try {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
       return NextResponse.json(
-        { error: "You must be signed in to post a found ID" },
+        { error: "You must be signed in to post an ID listing" },
         { status: 401 }
       );
     }
@@ -95,7 +113,7 @@ export async function POST(request: Request) {
     const foundID = await prisma.foundID.create({
       data: {
         ...data,
-        dateFound: new Date(data.dateFound),
+        locationFound: `${data.city}, ${data.county}`,
         userId: session.user.id,
       },
       include: {
@@ -103,7 +121,6 @@ export async function POST(request: Request) {
           select: {
             id: true,
             name: true,
-            email: true,
           },
         },
       },
@@ -112,17 +129,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ foundID }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const zodError = error as z.ZodError;
-      return NextResponse.json(
-        { error: zodError.issues[0].message },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
 
     console.error("Error creating ID:", error);
-    return NextResponse.json(
-      { error: "Failed to create found ID" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to create ID listing" }, { status: 500 });
   }
 }

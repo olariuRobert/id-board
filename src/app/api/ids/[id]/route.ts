@@ -4,11 +4,15 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
+export const runtime = "nodejs";
+
 const updateIDSchema = z.object({
-  idType: z.string().min(1).optional(),
-  nameOnId: z.string().min(1).optional(),
-  locationFound: z.string().min(1).optional(),
-  dateFound: z.string().optional(),
+  listingType: z.enum(["found", "lost"]).optional(),
+  idType: z.string().trim().min(1).optional(),
+  nameOnId: z.string().trim().min(1).optional(),
+  county: z.string().trim().min(1).optional(),
+  city: z.string().trim().min(1).optional(),
+  dateFound: z.coerce.date().optional(),
   description: z.string().optional(),
   imageUrl: z.string().optional(),
   status: z.enum(["active", "claimed"]).optional(),
@@ -16,12 +20,12 @@ const updateIDSchema = z.object({
 
 // GET - Fetch a single ID (public)
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    
+
     const foundID = await prisma.foundID.findUnique({
       where: { id },
       include: {
@@ -29,26 +33,19 @@ export async function GET(
           select: {
             id: true,
             name: true,
-            email: true,
           },
         },
       },
     });
 
     if (!foundID) {
-      return NextResponse.json(
-        { error: "ID not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "ID not found" }, { status: 404 });
     }
 
     return NextResponse.json({ foundID });
   } catch (error) {
     console.error("Error fetching ID:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch ID" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to fetch ID" }, { status: 500 });
   }
 }
 
@@ -62,10 +59,7 @@ export async function PATCH(
     const { id } = await params;
 
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "You must be signed in" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
     }
 
     const existingID = await prisma.foundID.findUnique({
@@ -73,10 +67,7 @@ export async function PATCH(
     });
 
     if (!existingID) {
-      return NextResponse.json(
-        { error: "ID not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "ID not found" }, { status: 404 });
     }
 
     if (existingID.userId !== session.user.id) {
@@ -89,18 +80,22 @@ export async function PATCH(
     const body = await request.json();
     const data = updateIDSchema.parse(body);
 
+    const city = data.city ?? existingID.city;
+    const county = data.county ?? existingID.county;
+
     const updatedID = await prisma.foundID.update({
       where: { id },
       data: {
         ...data,
-        dateFound: data.dateFound ? new Date(data.dateFound) : undefined,
+        city,
+        county,
+        locationFound: `${city}, ${county}`,
       },
       include: {
         user: {
           select: {
             id: true,
             name: true,
-            email: true,
           },
         },
       },
@@ -109,24 +104,17 @@ export async function PATCH(
     return NextResponse.json({ foundID: updatedID });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      const zodError = error as z.ZodError;
-      return NextResponse.json(
-        { error: zodError.issues[0].message },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: error.issues[0].message }, { status: 400 });
     }
 
     console.error("Error updating ID:", error);
-    return NextResponse.json(
-      { error: "Failed to update ID" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to update ID" }, { status: 500 });
   }
 }
 
 // DELETE - Delete an ID (requires auth + ownership)
 export async function DELETE(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -134,10 +122,7 @@ export async function DELETE(
     const { id } = await params;
 
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "You must be signed in" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "You must be signed in" }, { status: 401 });
     }
 
     const existingID = await prisma.foundID.findUnique({
@@ -145,10 +130,7 @@ export async function DELETE(
     });
 
     if (!existingID) {
-      return NextResponse.json(
-        { error: "ID not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "ID not found" }, { status: 404 });
     }
 
     if (existingID.userId !== session.user.id) {
@@ -165,9 +147,6 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error deleting ID:", error);
-    return NextResponse.json(
-      { error: "Failed to delete ID" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to delete ID" }, { status: 500 });
   }
 }

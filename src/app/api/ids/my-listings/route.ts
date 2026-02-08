@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const runtime = "nodejs";
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -21,7 +23,6 @@ export async function GET() {
           select: {
             id: true,
             name: true,
-            email: true,
           },
         },
       },

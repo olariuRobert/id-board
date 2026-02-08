@@ -2,6 +2,30 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { put } from "@vercel/blob";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
+import crypto from "crypto";
+
+export const runtime = "nodejs";
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+const TYPE_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+async function saveFileLocally(file: File, extension: string) {
+  const uploadDir = path.join(process.cwd(), "public", "uploads");
+  await mkdir(uploadDir, { recursive: true });
+  const filename = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+  const filePath = path.join(uploadDir, filename);
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(filePath, buffer);
+  return `/uploads/${filename}`;
+}
 
 export async function POST(request: Request) {
   try {
@@ -25,8 +49,7 @@ export async function POST(request: Request) {
     }
 
     // Validate file type
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-    if (!allowedTypes.includes(file.type)) {
+    if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
         { error: "Invalid file type. Please upload a JPEG, PNG, WebP, or GIF image." },
         { status: 400 }
@@ -34,23 +57,30 @@ export async function POST(request: Request) {
     }
 
     // Validate file size (5MB max)
-    const maxSize = 5 * 1024 * 1024;
-    if (file.size > maxSize) {
+    if (file.size > MAX_SIZE_BYTES) {
       return NextResponse.json(
         { error: "File too large. Maximum size is 5MB." },
         { status: 400 }
       );
     }
 
-    // Create unique filename
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filename = `ids/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${ext}`;
+    const extension = TYPE_TO_EXT[file.type] ?? "jpg";
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
 
-    // Upload to Vercel Blob
-    const blob = await put(filename, file, {
-      access: "public",
-    });
+    if (!blobToken && process.env.NODE_ENV !== "production") {
+      const imageUrl = await saveFileLocally(file, extension);
+      return NextResponse.json({ imageUrl });
+    }
 
+    if (!blobToken) {
+      return NextResponse.json(
+        { error: "Blob storage is not configured" },
+        { status: 500 }
+      );
+    }
+
+    const filename = `ids/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const blob = await put(filename, file, { access: "public" });
     return NextResponse.json({ imageUrl: blob.url });
   } catch (error) {
     console.error("Upload error:", error);

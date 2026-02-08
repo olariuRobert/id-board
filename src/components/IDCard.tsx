@@ -13,7 +13,7 @@ function maskName(name: string): string {
   if (parts.length === 1) {
     return parts[0].charAt(0) + "***";
   }
-  return parts[0] + " " + parts.slice(1).map(p => p.charAt(0) + ".").join(" ");
+  return parts[0] + " " + parts.slice(1).map((p) => p.charAt(0) + ".").join(" ");
 }
 
 function formatDate(date: Date | string): string {
@@ -60,59 +60,57 @@ function getTypeIcon(idType: string): ReactNode {
 }
 
 export function IDCard({ foundId, className = "", style }: IDCardProps) {
+  const listingLabel = foundId.listingType === "found" ? "Found" : "Lost";
+
   return (
     <Link href={`/id/${foundId.id}`}>
-      <div className={`group bg-slate-800/50 border border-slate-700 rounded-xl p-5 hover:bg-slate-800/80 hover:border-slate-600 transition-all duration-200 hover:shadow-lg hover:shadow-amber-500/5 ${className}`} style={style}>
+      <div
+        className={`group bg-white border border-slate-200 rounded-xl p-5 hover:bg-amber-50/40 hover:border-amber-200 transition-all duration-200 hover:shadow-lg hover:shadow-amber-200/40 ${className}`}
+        style={style}
+      >
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-amber-500/20 to-orange-500/20 rounded-lg flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 bg-gradient-to-br from-amber-100 to-orange-100 rounded-lg flex items-center justify-center text-amber-600">
               {getTypeIcon(foundId.idType)}
             </div>
             <div>
-              <span className="text-xs font-medium text-amber-400 uppercase tracking-wide">
-                {foundId.idType}
-              </span>
-              <h3 className="text-lg font-semibold text-white group-hover:text-amber-400 transition-colors">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-amber-700 uppercase tracking-wide">{foundId.idType}</span>
+                <span className="px-2 py-0.5 text-[10px] font-medium bg-blue-100 text-blue-700 rounded-full uppercase tracking-wide">
+                  {listingLabel}
+                </span>
+              </div>
+              <h3 className="text-lg font-semibold text-slate-900 group-hover:text-amber-700 transition-colors">
                 {maskName(foundId.nameOnId)}
               </h3>
             </div>
           </div>
           {foundId.status === "claimed" && (
-            <span className="px-2 py-1 text-xs font-medium bg-green-500/20 text-green-400 rounded-full">
-              Claimed
-            </span>
+            <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-700 rounded-full">Claimed</span>
           )}
         </div>
-        
+
         <div className="space-y-2 text-sm">
-          <div className="flex items-center gap-2 text-slate-400">
+          <div className="flex items-center gap-2 text-slate-600">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span className="truncate">{foundId.locationFound}</span>
+            <span className="truncate">{foundId.city}, {foundId.county}</span>
           </div>
-          <div className="flex items-center gap-2 text-slate-400">
+          <div className="flex items-center gap-2 text-slate-600">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            <span>Found {formatDate(foundId.dateFound)}</span>
+            <span>{listingLabel} {formatDate(foundId.dateFound)}</span>
           </div>
         </div>
 
-        {foundId.description && (
-          <p className="mt-3 text-sm text-slate-500 line-clamp-2">
-            {foundId.description}
-          </p>
-        )}
+        {foundId.description && <p className="mt-3 text-sm text-slate-500 line-clamp-2">{foundId.description}</p>}
 
-        <div className="mt-4 pt-4 border-t border-slate-700/50 flex items-center justify-between">
-          <span className="text-xs text-slate-500">
-            Posted by {foundId.user.name.split(" ")[0]}
-          </span>
-          <span className="text-xs text-slate-500">
-            {formatDate(foundId.createdAt)}
-          </span>
+        <div className="mt-4 pt-4 border-t border-slate-200 flex items-center justify-between">
+          <span className="text-xs text-slate-500">Posted by {foundId.user.name.split(" ")[0]}</span>
+          <span className="text-xs text-slate-500">{formatDate(foundId.createdAt)}</span>
         </div>
       </div>
     </Link>

@@ -2,13 +2,17 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+enum ListingType {
+  found
+  lost
 }
 
 model User {
@@ -24,8 +28,11 @@ model FoundID {
   id            String   @id @default(cuid())
   userId        String
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingType   ListingType @default(found)
   idType        String   // Driver's License, Passport, Student ID, Work ID, Other
   nameOnId      String
+  county        String
+  city          String
   locationFound String
   dateFound     DateTime
   description   String?
@@ -37,4 +44,6 @@ model FoundID {
   @@index([userId])
   @@index([status])
   @@index([idType])
+  @@index([listingType])
+  @@index([county, city])
 }

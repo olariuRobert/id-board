@@ -12,7 +12,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "ID Finder - Lost & Found ID Board",
-  description: "Help reunite people with their lost IDs. Post found IDs or search for yours.",
+  description: "Help reunite people with their lost IDs. Post found or lost ID listings and search by city and county.",
 };
 
 export default function RootLayout({
@@ -21,8 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`${dmSans.variable} font-sans antialiased bg-slate-950 text-slate-100 min-h-screen`}>
+    <html lang="en">
+      <body className={`${dmSans.variable} font-sans antialiased bg-slate-50 text-slate-900 min-h-screen`}>
         <Providers>
           <Header />
           <main>{children}</main>

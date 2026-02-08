@@ -7,6 +7,8 @@ interface Props {
   params: Promise<{ id: string }>;
 }
 
+export const dynamic = "force-dynamic";
+
 async function getFoundID(id: string) {
   const foundID = await prisma.foundID.findUnique({
     where: { id },
@@ -46,25 +48,27 @@ export default async function IDDetailPage({ params }: Props) {
     notFound();
   }
 
+  const listingLabel = foundID.listingType === "found" ? "Found" : "Lost";
+  const promptTitle = foundID.listingType === "found" ? "Is this your ID?" : "Did you find this ID?";
+  const promptBody =
+    foundID.listingType === "found"
+      ? "If this is your ID, contact the finder to arrange pickup."
+      : "If you found this ID, contact the owner so they can recover it.";
+  const contactLabel = foundID.listingType === "found" ? "Listed by" : "Owner";
+
   return (
     <div className="min-h-screen py-8 px-4">
       <div className="max-w-3xl mx-auto">
-        {/* Back Button */}
-        <Link
-          href="/search"
-          className="inline-flex items-center gap-2 text-slate-400 hover:text-white mb-6 transition-colors"
-        >
+        <Link href="/search" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900 mb-6 transition-colors">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
           Back to search
         </Link>
 
-        {/* Main Card */}
-        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 p-6 border-b border-slate-700">
-            <div className="flex items-start justify-between">
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-gradient-to-r from-amber-100/70 to-orange-100/70 p-6 border-b border-slate-200">
+            <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center">
                   <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,92 +76,73 @@ export default async function IDDetailPage({ params }: Props) {
                   </svg>
                 </div>
                 <div>
-                  <span className="text-xs font-medium text-amber-400 uppercase tracking-wide">
-                    {foundID.idType}
-                  </span>
-                  <h1 className="text-2xl font-bold text-white">{foundID.nameOnId}</h1>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-amber-700 uppercase tracking-wide">{foundID.idType}</span>
+                    <span className="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded-full uppercase tracking-wide">{listingLabel}</span>
+                  </div>
+                  <h1 className="text-2xl font-bold text-slate-900">{foundID.nameOnId}</h1>
                 </div>
               </div>
               <span
                 className={`px-3 py-1 text-sm font-medium rounded-full ${
                   foundID.status === "claimed"
-                    ? "bg-green-500/20 text-green-400"
-                    : "bg-amber-500/20 text-amber-400"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-amber-100 text-amber-700"
                 }`}
               >
-                {foundID.status === "claimed" ? "Claimed" : "Looking for owner"}
+                {foundID.status === "claimed" ? "Claimed" : "Active"}
               </span>
             </div>
           </div>
 
-          {/* Details */}
           <div className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
-                <h3 className="text-sm font-medium text-slate-400 mb-1">Location Found</h3>
-                <p className="text-white flex items-center gap-2">
-                  <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  {foundID.locationFound}
-                </p>
+                <h3 className="text-sm font-medium text-slate-500 mb-1">City</h3>
+                <p className="text-slate-900">{foundID.city}</p>
               </div>
               <div>
-                <h3 className="text-sm font-medium text-slate-400 mb-1">Date Found</h3>
-                <p className="text-white flex items-center gap-2">
-                  <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  {formatDate(foundID.dateFound)}
-                </p>
+                <h3 className="text-sm font-medium text-slate-500 mb-1">County</h3>
+                <p className="text-slate-900">{foundID.county}</p>
+              </div>
+              <div className="md:col-span-2">
+                <h3 className="text-sm font-medium text-slate-500 mb-1">Date {listingLabel}</h3>
+                <p className="text-slate-900">{formatDate(foundID.dateFound)}</p>
               </div>
             </div>
 
             {foundID.description && (
               <div>
-                <h3 className="text-sm font-medium text-slate-400 mb-2">Additional Details</h3>
-                <p className="text-slate-300 bg-slate-900/50 rounded-lg p-4">
-                  {foundID.description}
-                </p>
+                <h3 className="text-sm font-medium text-slate-500 mb-2">Additional Details</h3>
+                <p className="text-slate-700 bg-slate-50 rounded-lg p-4 border border-slate-200">{foundID.description}</p>
               </div>
             )}
 
             {foundID.imageUrl && (
               <div>
-                <h3 className="text-sm font-medium text-slate-400 mb-2">Photo</h3>
-                <div className="relative aspect-video bg-slate-900 rounded-lg overflow-hidden">
-                  <Image
-                    src={foundID.imageUrl}
-                    alt="Found ID"
-                    fill
-                    className="object-contain"
-                  />
+                <h3 className="text-sm font-medium text-slate-500 mb-2">Photo</h3>
+                <div className="relative aspect-video bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
+                  <Image src={foundID.imageUrl} alt="ID listing" fill className="object-contain" />
                 </div>
               </div>
             )}
           </div>
 
-          {/* Contact Section */}
-          <div className="p-6 bg-slate-900/50 border-t border-slate-700">
-            <h3 className="text-lg font-semibold text-white mb-4">Is this your ID?</h3>
+          <div className="p-6 bg-slate-50 border-t border-slate-200">
+            <h3 className="text-lg font-semibold text-slate-900 mb-4">{promptTitle}</h3>
             {foundID.status === "claimed" ? (
-              <p className="text-slate-400">
-                This ID has already been claimed by its owner.
-              </p>
+              <p className="text-slate-600">This listing has already been resolved.</p>
             ) : (
               <div className="space-y-4">
-                <p className="text-slate-400">
-                  If this is your ID, please contact the finder to arrange pickup. Be prepared to verify your identity.
-                </p>
-                <div className="bg-slate-800 border border-slate-700 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
+                <p className="text-slate-600">{promptBody}</p>
+                <div className="bg-white border border-slate-200 rounded-lg p-4">
+                  <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm text-slate-400">Found by</p>
-                      <p className="text-white font-medium">{foundID.user.name}</p>
+                      <p className="text-sm text-slate-500">{contactLabel}</p>
+                      <p className="text-slate-900 font-medium">{foundID.user.name}</p>
                     </div>
                     <a
-                      href={`mailto:${foundID.user.email}?subject=Claiming my lost ${foundID.idType}&body=Hi ${foundID.user.name},%0A%0AI believe you found my ${foundID.idType}. The name on the ID is ${foundID.nameOnId}.%0A%0ACan we arrange a time to meet so I can pick it up?%0A%0AThank you!`}
+                      href={`mailto:${foundID.user.email}?subject=Regarding ${foundID.listingType} ${foundID.idType}&body=Hi ${foundID.user.name},%0A%0AI'm contacting you about the ${foundID.listingType} ${foundID.idType} listing for ${foundID.nameOnId}.%0A%0AThanks.`}
                       className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-medium rounded-lg hover:from-amber-600 hover:to-orange-600 transition-all flex items-center gap-2"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,16 +151,13 @@ export default async function IDDetailPage({ params }: Props) {
                       Contact
                     </a>
                   </div>
-                  <p className="text-xs text-slate-500 mt-2">
-                    Contact via: {maskEmail(foundID.user.email)}
-                  </p>
+                  <p className="text-xs text-slate-500 mt-2">Contact via: {maskEmail(foundID.user.email)}</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Footer */}
-          <div className="px-6 py-4 border-t border-slate-700 flex items-center justify-between text-sm text-slate-500">
+          <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between text-sm text-slate-500">
             <span>Posted {formatDate(foundID.createdAt)}</span>
             <span>ID: {foundID.id.slice(0, 8)}</span>
           </div>

@@ -23,7 +23,7 @@ A community-driven platform connecting people with their lost IDs. Search for yo
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - npm
 
 ### Installation
@@ -73,17 +73,7 @@ turso db show id-finder --url
 turso db tokens create id-finder
 ```
 
-### 2. Deploy to Vercel
-
-```bash
-# Install Vercel CLI
-npm i -g vercel
-
-# Deploy
-vercel
-```
-
-### 3. Configure Environment Variables
+### 2. Configure Environment Variables
 
 In your Vercel dashboard, add these environment variables:
 
@@ -93,12 +83,23 @@ In your Vercel dashboard, add these environment variables:
 | `TURSO_AUTH_TOKEN` | Token from `turso db tokens create` |
 | `NEXTAUTH_SECRET` | Generate with `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | `https://your-app.vercel.app` |
+| `BLOB_READ_WRITE_TOKEN` | Added automatically when Blob storage is connected |
 
-### 4. Add Vercel Blob Storage
+### 3. Add Vercel Blob Storage
 
 1. Go to your Vercel project dashboard
 2. Navigate to Storage → Create Database → Blob
-3. Connect it to your project (auto-adds `BLOB_READ_WRITE_TOKEN`)
+3. Connect it to your project
+
+### 4. Deploy to Vercel
+
+```bash
+# Install Vercel CLI
+npm i -g vercel
+
+# Deploy
+vercel
+```
 
 ### 5. Run Database Migration
 
